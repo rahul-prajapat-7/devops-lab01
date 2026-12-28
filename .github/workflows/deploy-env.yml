@@ -19,5 +19,5 @@ jobs:
         id: ecr
       - run: |
           aws eks update-kubeconfig --name devops-lab01
-          sed "s|IMAGE|${{ steps.ecr.outputs.registry }}/devops-lab:${{ github.sha }}|" k8s/app.yaml | kubectl apply -n ${{ inputs.env }} -f -
+          sed "s|IMAGE|${{ steps.ecr.outputs.registry }}/devops-lab01:${{ github.sha }}|" k8s/app.yaml | kubectl apply -n ${{ inputs.env }} -f -
           kubectl rollout status deployment/devops-lab01 -n ${{ inputs.env }} --timeout=120s
