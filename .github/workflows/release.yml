@@ -1,0 +1,45 @@
+name: Release
+on:
+  push:
+    branches: [main]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt && python -m pytest
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/devops-lab01:${{ github.sha }}
+          docker build -t $IMAGE .
+          docker push $IMAGE
+  dev:
+    needs: build
+    uses: ./.github/workflows/deploy-env.yml
+    with: {env: dev}
+    secrets: inherit
+  qa:
+    needs: dev
+    uses: ./.github/workflows/deploy-env.yml
+    with: {env: qa}
+    secrets: inherit
+  uat:
+    needs: qa
+    uses: ./.github/workflows/deploy-env.yml
+    with: {env: uat}
+    secrets: inherit
+  prod:
+    needs: uat
+    uses: ./.github/workflows/deploy-env.yml
+    with: {env: prod}
+    secrets: inherit
